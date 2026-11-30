@@ -108,9 +108,23 @@ public class DaemonClient(
             var loaded: LoadResponse? = null
             api.events(response) { event, data ->
                 when (event) {
-                    DaemonRoutes.EVENT_PROGRESS -> onProgress(api.decode(LoadProgress.serializer(), data).progress)
-                    DaemonRoutes.EVENT_LOADED -> loaded = api.decode(LoadResponse.serializer(), data)
-                    DaemonRoutes.EVENT_ERROR -> throw api.failure(HttpStatusCode.BadRequest, data)
+                    DaemonRoutes.EVENT_PROGRESS -> {
+                        onProgress(api.decode(LoadProgress.serializer(), data).progress)
+                    }
+
+                    DaemonRoutes.EVENT_LOADED -> {
+                        loaded = api.decode(LoadResponse.serializer(), data)
+                    }
+
+                    DaemonRoutes.EVENT_ERROR -> {
+                        // A failed load is the daemon's trouble unless it says the request was wrong; keep its reason either way.
+                        val error = api.decode(ApiError.serializer(), data).error
+                        throw if (error.type == ApiError.INVALID_REQUEST) {
+                            UserInputError(error.message)
+                        } else {
+                            BackendError("The model was not loaded: ${error.message}")
+                        }
+                    }
                 }
             }
             loaded ?: throw BackendError("The daemon closed the connection before the model was loaded; see its log")
