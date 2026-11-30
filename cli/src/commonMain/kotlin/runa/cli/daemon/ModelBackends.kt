@@ -22,7 +22,7 @@ internal suspend fun Globals.modelBackend(): ModelBackend =
 /** As [modelBackend], but a daemon that does not run stays that way: null then. */
 internal suspend fun Globals.runningModelBackend(): ModelBackend? =
     when (backend) {
-        Backend.RUNA -> DaemonConnector(this).find()?.client
+        Backend.RUNA -> DaemonConnector(this).findToChange()?.client
         Backend.LMSTUDIO -> lmStudio()
     }
 

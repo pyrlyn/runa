@@ -124,7 +124,7 @@ internal class ServerCommand : CliktCommand(name = "server") {
             // A daemon that does not run serves nothing, so there is no reason to start one.
             val stopped =
                 runBlocking {
-                    DaemonConnector(globals).find()?.use { daemon ->
+                    DaemonConnector(globals).findToChange()?.use { daemon ->
                         daemon.status.server
                             .url()
                             ?.also { daemon.client.server(ServerRequest(running = false)) }

@@ -142,7 +142,7 @@ internal class DaemonCommand : CliktCommand(name = "daemon") {
         private fun stop() =
             runBlocking {
                 val connector = DaemonConnector(globals)
-                val daemon = connector.find()
+                val daemon = connector.findToChange()
                 if (daemon == null) {
                     globals.log.info { "The runa daemon is not running" }
                     return@runBlocking
