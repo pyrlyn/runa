@@ -3,6 +3,7 @@ package runa.store
 import okio.FileSystem
 import okio.IOException
 import okio.Path
+import okio.Path.Companion.toPath
 import runa.core.ModelKey
 import runa.core.ModelKind
 import runa.core.UserInputError
@@ -67,36 +68,56 @@ public class ModelStore(
      * @throws UserInputError when the file is missing, is not a GGUF or lacks a part.
      */
     public fun inspect(source: Path): ImportSource {
-        val file =
+        // Only the directory is resolved: a link's own name is the model's name, while its target
+        // may be a content-addressed blob (the Hugging Face cache) with no .gguf name at all.
+        val given =
             try {
-                fileSystem.canonicalize(source)
+                val absolute = if (source.isAbsolute) source else fileSystem.canonicalize(".".toPath()) / source
+                fileSystem.canonicalize(checkNotNull(absolute.parent) { "$source has no parent directory" }) / absolute.name
             } catch (e: IOException) {
                 throw UserInputError("$source does not exist")
             }
-        if (fileSystem.metadataOrNull(file)?.isRegularFile != true) throw UserInputError("$source is not a file")
-        if (!isGgufFileName(file.name)) throw UserInputError("$source is not a GGUF model: its name must end with $GGUF_EXTENSION")
-        val header =
+        val present = fileSystem.resolvedMetadataOrNull(given)
+        if (present == null) throw UserInputError("$source does not exist")
+        if (!present.isRegularFile) throw UserInputError("$source is not a file")
+        if (!isGgufFileName(given.name)) throw UserInputError("$source is not a GGUF model: its name must end with $GGUF_EXTENSION")
+        val header = header(source, given)
+        val split = GgufSplitPart.parse(given.name)
+        val parts =
+            if (split == null) {
+                listOf(given)
+            } else {
+                val directory = checkNotNull(given.parent)
+                (1..split.total).map { directory / split.fileName(it) }.onEach {
+                    if (fileSystem.resolvedMetadataOrNull(it) == null) {
+                        throw UserInputError("$source is one part of a split model and ${it.name} is missing")
+                    }
+                }
+            }
+        // gguf-split writes the general.* keys into the first part only.
+        val first = if (parts.first() == given) header else header(parts.first(), parts.first())
+        val publisher = first.organization?.let(ModelKey::toValidName) ?: DEFAULT_PUBLISHER
+        val repo = ModelKey.toValidName(withoutQuantization(ggufStem(given.name))) ?: DEFAULT_REPO
+        val files =
             try {
-                readGgufHeader(fileSystem, file)
-            } catch (e: GgufFormatException) {
-                throw UserInputError("$source is not a GGUF model: ${e.message}")
+                parts.map { fileSystem.canonicalize(it) }
             } catch (e: IOException) {
                 throw UserInputError("Cannot read $source: ${e.message}")
             }
-        val split = GgufSplitPart.parse(file.name)
-        val files =
-            if (split == null) {
-                listOf(file)
-            } else {
-                val directory = checkNotNull(file.parent)
-                (1..split.total).map { directory / split.fileName(it) }.onEach {
-                    if (!fileSystem.exists(it)) throw UserInputError("$source is one part of a split model and ${it.name} is missing")
-                }
-            }
-        val publisher = header.organization?.let(ModelKey::toValidName) ?: DEFAULT_PUBLISHER
-        val repo = ModelKey.toValidName(withoutQuantization(ggufStem(file.name))) ?: DEFAULT_REPO
-        return ImportSource(files, ModelKey(publisher, repo))
+        return ImportSource(files, parts.map { it.name }, ModelKey(publisher, repo))
     }
+
+    private fun header(
+        shown: Path,
+        file: Path,
+    ): GgufHeader =
+        try {
+            readGgufHeader(fileSystem, file)
+        } catch (e: GgufFormatException) {
+            throw UserInputError("$shown is not a GGUF model: ${e.message}")
+        } catch (e: IOException) {
+            throw UserInputError("Cannot read $shown: ${e.message}")
+        }
 
     /**
      * Decides where the files of [source] go for the model [key]. Changes nothing on disk.
@@ -111,7 +132,7 @@ public class ModelStore(
             key.variant == null && ModelKey.isValidName(key.publisher) && ModelKey.isValidName(key.repo),
         ) { "Not a publisher/repo key: $key" }
         val directory = modelsDir / key.publisher / key.repo
-        val steps = source.files.map { ImportPlan.Step(it, directory / it.name) }
+        val steps = source.files.zip(source.names) { file, name -> ImportPlan.Step(file, directory / name) }
         steps.firstOrNull { fileSystem.metadataOrNull(it.destination) != null }?.let {
             throw UserInputError("${it.destination} already exists")
         }
@@ -237,7 +258,10 @@ public enum class ImportMode {
 
 /** A file accepted for import, with the key its name and metadata suggest. */
 public class ImportSource internal constructor(
+    /** The files that hold the model, with links resolved. */
     public val files: List<Path>,
+    /** The name each of [files] gets in the store: the one the user named, not a link's target. */
+    internal val names: List<String>,
     public val suggestedKey: ModelKey,
 )
 

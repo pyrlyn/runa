@@ -288,4 +288,29 @@ class ModelStoreTest {
         assertNotNull(store.planImport(again, ModelKey("acme", "other")))
         assertTrue(fileSystem.exists(root / "downloads" / "tiny-Q4_K_M.gguf"))
     }
+
+    @Test
+    fun aLinkKeepsItsOwnNameWhateverItsTargetIsCalled() {
+        // The Hugging Face cache: a .gguf name in snapshots/ links to a blob named by its hash.
+        val blob = write(root / "blobs" / "4f1c2a9e")
+        val link = root / "snapshots" / "tiny-Q4_K_M.gguf"
+        fileSystem.createDirectories(checkNotNull(link.parent))
+        fileSystem.createSymlink(link, blob)
+
+        val source = store.inspect(link)
+        assertEquals(listOf(blob), source.files)
+        assertEquals(ModelKey("local", "tiny"), source.suggestedKey)
+        val plan = store.planImport(source, ModelKey("acme", "cached"))
+        assertEquals(modelsDir / "acme" / "cached" / "tiny-Q4_K_M.gguf", plan.steps.single().destination)
+        store.import(plan, ImportMode.COPY)
+        assertEquals(listOf("acme/cached@q4_k_m"), keys())
+    }
+
+    @Test
+    fun aSplitModelTakesItsPublisherFromTheFirstPart() {
+        // gguf-split writes general.* into the first part only.
+        write(root / "big-Q4_K_M-00001-of-00002.gguf", llm().put("general.organization", "Acme"))
+        val second = write(root / "big-Q4_K_M-00002-of-00002.gguf")
+        assertEquals(ModelKey("Acme", "big"), store.inspect(second).suggestedKey)
+    }
 }
