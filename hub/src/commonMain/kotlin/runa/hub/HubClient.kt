@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.HttpResponse
@@ -23,6 +24,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
@@ -79,7 +81,8 @@ public class HubClient(
         while (page != null) {
             if (++pages > MAX_PAGES) throw BackendError("${repo.id} lists more files than runa reads")
             page =
-                request(page, resumeFrom = null) { response ->
+                // The whole page has a deadline: Linux's curl engine ignores the socket timeout.
+                request(page, resumeFrom = null, timeoutMillis = LIST_TIMEOUT_MILLIS) { response ->
                     if (response.status != HttpStatusCode.OK) throw failure(response, repo, "the file list")
                     files += parseTree(response.bodyAsText(), repo)
                     nextPage(response.headers[HttpHeaders.Link])
@@ -175,6 +178,7 @@ public class HubClient(
     private suspend fun <T> request(
         url: Url,
         resumeFrom: Long?,
+        timeoutMillis: Long? = null,
         handle: suspend (HttpResponse) -> T,
     ): T {
         var current = url
@@ -186,6 +190,7 @@ public class HubClient(
                         .prepareGet(current) {
                             if (token != null && current.sameOriginAs(endpoint)) header(HttpHeaders.Authorization, "Bearer $token")
                             if (resumeFrom != null) header(HttpHeaders.Range, "bytes=$resumeFrom-")
+                            if (timeoutMillis != null) timeout { requestTimeoutMillis = timeoutMillis }
                         }.execute { response ->
                             val location = response.headers[HttpHeaders.Location]
                             if (response.status.value in REDIRECT_STATUSES && location != null) {
@@ -322,9 +327,14 @@ public class HubClient(
             try {
                 (if (append) fileSystem.appendingSink(partial) else fileSystem.sink(partial)).buffer().use { out ->
                     while (true) {
+                        // Enforced here rather than by HttpTimeout: Linux's curl engine ignores its
+                        // socket timeout, and a silent connection would hang the download for good.
                         val count =
                             try {
-                                channel.readAvailable(chunk, 0, chunk.size)
+                                withTimeoutOrNull(SOCKET_TIMEOUT_MILLIS) { channel.readAvailable(chunk, 0, chunk.size) }
+                                    ?: throw interrupted("no data for ${SOCKET_TIMEOUT_MILLIS / 1000} s")
+                            } catch (e: BackendError) {
+                                throw e
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -388,6 +398,7 @@ public class HubClient(
         private const val CHUNK_BYTES = 64 * 1024
         private const val CONNECT_TIMEOUT_MILLIS = 30_000L
         private const val SOCKET_TIMEOUT_MILLIS = 60_000L
+        private const val LIST_TIMEOUT_MILLIS = 120_000L
         private const val ERROR_CODE = "X-Error-Code"
         private val LOOPBACK_HOSTS = setOf("localhost", "127.0.0.1", "[::1]", "::1")
         private val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
