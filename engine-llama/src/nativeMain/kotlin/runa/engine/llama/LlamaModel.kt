@@ -38,6 +38,7 @@ import runa.engine.Prompt
 import runa.engine.Sampling
 import runa.engine.llama.cinterop.LLAMA_DEFAULT_SEED
 import runa.engine.llama.cinterop.LLAMA_POOLING_TYPE_NONE
+import runa.engine.llama.cinterop.LLAMA_POOLING_TYPE_RANK
 import runa.engine.llama.cinterop.LLAMA_TOKEN_NULL
 import runa.engine.llama.cinterop.llama_batch_get_one
 import runa.engine.llama.cinterop.llama_decode
@@ -106,7 +107,10 @@ internal class LlamaModel(
 
     override val contextLength: Int = llama_n_ctx(context).toInt()
 
-    override val supportsEmbeddings: Boolean = embeddings && llama_pooling_type(context) != LLAMA_POOLING_TYPE_NONE
+    // A reranker (RANK pooling) yields n_cls_out scores per sequence, not an n_embd_out vector:
+    // reading it as an embedding would run past the end of llama.cpp's buffer.
+    override val supportsEmbeddings: Boolean =
+        embeddings && llama_pooling_type(context).let { it != LLAMA_POOLING_TYPE_NONE && it != LLAMA_POOLING_TYPE_RANK }
 
     override suspend fun tokenize(text: String): List<Int> {
         checkOpen()
