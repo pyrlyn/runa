@@ -36,6 +36,7 @@ import okio.buffer
 import okio.use
 import runa.core.BackendError
 import runa.core.UserInputError
+import runa.platform.resolvedMetadataOrNull
 
 /**
  * Lists and downloads model files from the Hugging Face Hub (or a mirror at [endpoint]).
@@ -107,9 +108,14 @@ public class HubClient(
         val partial = checkNotNull(destination.parent) / "${destination.name}$PARTIAL_SUFFIX"
         val transfer = Transfer(file, partial, fileSystem, onProgress)
         try {
-            val present = fileSystem.metadataOrNull(destination)
+            // Followed through a link: an imported model may be a symlink to the right file.
+            val present = fileSystem.resolvedMetadataOrNull(destination)
             if (present != null) {
-                if (present.size == file.size) return false
+                if (present.size == file.size) {
+                    // A part already on disk counts toward the whole, like the bytes of a .part file do.
+                    onProgress(file.size)
+                    return false
+                }
                 throw UserInputError("$destination exists with a different size than ${file.name} on the Hub; remove it to download again")
             }
             fileSystem.createDirectories(checkNotNull(destination.parent))

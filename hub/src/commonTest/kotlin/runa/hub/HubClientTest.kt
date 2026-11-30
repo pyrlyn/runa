@@ -287,6 +287,20 @@ class HubClientTest {
     }
 
     @Test
+    fun aSymlinkToTheRightFileCountsAsDownloaded() {
+        // `runa import --symlink` and `--from-lmstudio` leave links in the store; their own size is not the model's.
+        val real = root / "elsewhere" / file.name
+        fileSystem.createDirectories(checkNotNull(real.parent))
+        fileSystem.write(real) { write(content) }
+        fileSystem.createDirectories(checkNotNull(destination.parent))
+        fileSystem.createSymlink(destination, real)
+        var progress = 0L
+        assertFalse(client { serve(it) }.run { download(repo, file, destination, fileSystem) { progress += it } })
+        assertEquals(emptyList(), requests)
+        assertEquals(content.size.toLong(), progress, "a file already there counts toward the total")
+    }
+
+    @Test
     fun aRedirectLoopEnds() {
         val error =
             assertFailsWith<BackendError> {
