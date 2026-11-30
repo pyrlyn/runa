@@ -235,6 +235,11 @@ internal class GetCommand : CliktCommand(name = "get") {
                 // Nothing was fetched, so there is no progress worth leaving on the screen.
                 if (result.second) animation.refresh(refreshAll = true) else animation.clear()
                 result
+            } catch (e: Throwable) {
+                // A bar left half-drawn would swallow the error message that follows.
+                redraw.cancel()
+                animation.clear()
+                throw e
             } finally {
                 redraw.cancel()
             }
