@@ -28,6 +28,10 @@ target() {
   machine="$(uname -m)"
   case "$os" in
     Darwin)
+      # A shell under Rosetta sees x86_64 from uname, yet the Mac runs arm64 builds natively.
+      if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" = 1 ]; then
+        machine=arm64
+      fi
       case "$machine" in
         arm64) echo aarch64-apple-darwin ;;
         *) fail "runa is built for Apple Silicon only, and this Mac is $machine" ;;
