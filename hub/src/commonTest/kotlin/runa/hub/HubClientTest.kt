@@ -301,6 +301,25 @@ class HubClientTest {
     }
 
     @Test
+    fun credentialsOfTheEndpointAreNotSentToTheHostARedirectLeadsTo() {
+        val fetched =
+            HubClient(
+                MockEngine { request ->
+                    requests += request
+                    if (request.url.host == "cdn.example.com") {
+                        serve(request)
+                    } else {
+                        respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://cdn.example.com/blob?sig=1"))
+                    }
+                },
+                endpoint = "https://user:pass@mirror.example.com",
+            ).run { download(repo, file, destination, fileSystem) }
+        assertTrue(fetched)
+        assertEquals(listOf("user", null), requests.map { it.url.user })
+        assertEquals(listOf("pass", null), requests.map { it.url.password })
+    }
+
+    @Test
     fun aRedirectLoopEnds() {
         val error =
             assertFailsWith<BackendError> {

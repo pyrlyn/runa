@@ -194,7 +194,7 @@ public class HubClient(
                         }.execute { response ->
                             val location = response.headers[HttpHeaders.Location]
                             if (response.status.value in REDIRECT_STATUSES && location != null) {
-                                URLBuilder(current).apply { parameters.clear() }.takeFrom(location).build()
+                                current.follow(location)
                             } else {
                                 result = Result.success(handle(response))
                                 null
@@ -286,7 +286,7 @@ public class HubClient(
 
     private fun nextPage(link: String?): Url? =
         link?.let(NEXT_LINK::find)?.groupValues?.get(1)?.let {
-            URLBuilder(endpoint).apply { parameters.clear() }.takeFrom(it).build()
+            endpoint.follow(it)
         }
 
     /** The state of one file's download: what is on disk so far and its running hash. */
@@ -422,3 +422,16 @@ public class HubClient(
 }
 
 private fun Url.sameOriginAs(other: Url): Boolean = protocol == other.protocol && host == other.host && port == other.port
+
+/**
+ * [location] read relative to this URL. URLBuilder.takeFrom keeps this URL's user and password when
+ * [location] names none, so they are dropped for another origin: they are for [this] host only.
+ */
+private fun Url.follow(location: String): Url {
+    val next = URLBuilder(this).apply { parameters.clear() }.takeFrom(location)
+    if (!next.build().sameOriginAs(this)) {
+        next.encodedUser = null
+        next.encodedPassword = null
+    }
+    return next.build()
+}
