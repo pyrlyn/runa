@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareRequest
@@ -50,7 +51,12 @@ internal abstract class ApiTransport(
     private val http = if (engine != null) HttpClient(engine) { configure() } else HttpClient { configure() }
 
     private fun HttpClientConfig<*>.configure() {
-        install(HttpTimeout) { connectTimeoutMillis = CONNECT_TIMEOUT.inWholeMilliseconds }
+        install(HttpTimeout) {
+            connectTimeoutMillis = CONNECT_TIMEOUT.inWholeMilliseconds
+            // A model may think for minutes before its first byte. Unset, the Darwin engine leaves
+            // NSURLRequest's 60 s idle limit in place and drops such a request.
+            socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+        }
     }
 
     /** For messages: `the runa daemon`. */
