@@ -139,13 +139,18 @@ public class ModelStore(
         return ImportPlan(key, steps)
     }
 
-    /** Carries out [plan]. A copy becomes visible only when it is complete. */
+    /**
+     * Carries out [plan]. A copy becomes visible only when it is complete, and a split model is
+     * imported whole or not at all: the parts already placed are put back when a later one fails.
+     */
     public fun import(
         plan: ImportPlan,
         mode: ImportMode,
     ) {
+        val done = mutableListOf<ImportPlan.Step>()
         try {
-            for ((source, destination) in plan.steps) {
+            for (step in plan.steps) {
+                val (source, destination) = step
                 fileSystem.createDirectories(checkNotNull(destination.parent))
                 when (mode) {
                     ImportMode.MOVE -> move(source, destination)
@@ -153,8 +158,16 @@ public class ModelStore(
                     ImportMode.HARD_LINK -> createHardLink(target = source, link = destination)
                     ImportMode.SYMLINK -> fileSystem.createSymlink(destination, source)
                 }
+                done += step
             }
         } catch (e: IOException) {
+            for ((source, destination) in done.asReversed()) {
+                try {
+                    if (mode == ImportMode.MOVE) move(destination, source) else fileSystem.delete(destination, mustExist = false)
+                } catch (_: IOException) {
+                    // Best effort: the error below still says what failed, and the rest is undone.
+                }
+            }
             throw UserInputError("Import failed: ${e.message}")
         }
     }

@@ -313,4 +313,18 @@ class ModelStoreTest {
         val second = write(root / "big-Q4_K_M-00002-of-00002.gguf")
         assertEquals(ModelKey("Acme", "big"), store.inspect(second).suggestedKey)
     }
+
+    @Test
+    fun aFailedSplitImportPutsBackThePartsAlreadyMoved() {
+        val first = write(root / "downloads" / "big-Q4_K_M-00001-of-00002.gguf")
+        val second = write(root / "downloads" / "big-Q4_K_M-00002-of-00002.gguf")
+        val plan = store.planImport(store.inspect(first), ModelKey("acme", "big"))
+        // A directory where the second part should go makes its move fail.
+        fileSystem.createDirectories(plan.steps.last().destination / "occupied")
+
+        assertFailsWith<UserInputError> { store.import(plan, ImportMode.MOVE) }
+        assertTrue(fileSystem.exists(first), "the first part is back where it was")
+        assertTrue(fileSystem.exists(second))
+        assertFalse(fileSystem.exists(plan.steps.first().destination))
+    }
 }
