@@ -5,7 +5,6 @@ import com.github.ajalt.mordant.rendering.Widget
 import com.github.ajalt.mordant.table.Borders
 import com.github.ajalt.mordant.table.table
 import com.github.ajalt.mordant.terminal.Terminal
-import com.github.ajalt.mordant.terminal.prompt
 
 /**
  * The one table style of runa's listings: no borders, a bold header, two spaces between columns,
@@ -36,6 +35,25 @@ internal fun Terminal.pick(
     rows: List<List<String>>,
     default: Int = 0,
 ): Int? {
-    println(listing(listOf("#") + headers, rows.mapIndexed { index, row -> listOf("${index + 1}") + row }))
-    return prompt(label, default = "${default + 1}", showChoices = false, choices = rows.indices.map { "${it + 1}" })?.toInt()?.minus(1)
+    println(listing(listOf("#") + headers, rows.mapIndexed { index, row -> listOf("${index + 1}") + row }), stderr = true)
+    return ask(label, default = "${default + 1}", choices = rows.indices.map { "${it + 1}" })?.toInt()?.minus(1)
+}
+
+/**
+ * Asks for one line; Enter takes [default], and with [choices] only one of them is taken. Null when
+ * the input ends. The question goes to standard error: standard output holds the command's result,
+ * and `answer=$(runa chat -p ...)` must capture that alone while the user still sees the question.
+ */
+internal fun Terminal.ask(
+    label: String,
+    default: String,
+    choices: List<String>? = null,
+): String? {
+    while (true) {
+        print("$label ($default): ", stderr = true)
+        val answer = readLineOrNull(hideInput = false)?.trim() ?: return null
+        val chosen = answer.ifEmpty { default }
+        if (choices == null || chosen in choices) return chosen
+        println("Invalid value, choose from [${choices.joinToString(", ")}]", stderr = true)
+    }
 }

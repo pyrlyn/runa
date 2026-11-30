@@ -191,14 +191,15 @@ class DaemonCommandsTest {
     fun loadWithoutAModelAsksWhenSomeoneCanAnswer() {
         val asked = run("load", input = listOf("7", "2"))
         assertEquals(0, asked.exitCode)
-        assertContains(asked.stdout, "1  $ALPHA  llm   398 MB")
-        assertContains(asked.stdout, "2  $BETA     llm   676 MB")
-        assertTrue(asked.stdout.endsWith("$BETA\n"), asked.stdout)
+        // The question goes to standard error; standard output is the loaded identifier alone.
+        assertContains(asked.stderr, "1  $ALPHA  llm   398 MB")
+        assertContains(asked.stderr, "2  $BETA     llm   676 MB")
+        assertEquals("$BETA\n", asked.stdout)
         assertEquals(listOf(BETA), daemon.instances.map { it.model })
 
         // The list says what is loaded already, and Enter takes the first row.
         val again = run("load", input = listOf(""))
-        assertContains(again.stdout, "676 MB  loaded")
+        assertContains(again.stderr, "676 MB  loaded")
         assertEquals(listOf(BETA, ALPHA), daemon.instances.map { it.model })
     }
 
@@ -280,7 +281,8 @@ class DaemonCommandsTest {
         run("load", "alpha")
         run("load", "beta", "--identifier", "big")
         val asked = run("unload", input = listOf("2"))
-        assertContains(asked.stdout, "2  big")
+        assertContains(asked.stderr, "2  big")
+        assertEquals("big\n", asked.stdout)
         assertEquals(listOf(ALPHA), daemon.instances.map { it.id })
     }
 
