@@ -12,7 +12,6 @@ import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.optionalValue
 import com.github.ajalt.clikt.parameters.options.switch
-import com.github.ajalt.mordant.terminal.prompt
 import com.github.ajalt.mordant.widgets.Text
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -22,6 +21,7 @@ import okio.Path.Companion.toPath
 import runa.cli.CommandGroup
 import runa.cli.Globals
 import runa.cli.daemon.requireRunaBackend
+import runa.cli.output.ask
 import runa.core.ModelKey
 import runa.core.UserInputError
 import runa.gguf.isGgufFileName
@@ -177,7 +177,7 @@ internal class ImportCommand : CliktCommand(name = "import") {
     /** Asks for the name when someone is there to answer; scripts, `--json` and `-y` take the suggestion. */
     private fun chooseKey(suggested: ModelKey): ModelKey {
         if (globals.yes || globals.wantsJson(json) || !terminal.terminalInfo.inputInteractive) return suggested
-        val answer = terminal.prompt("Import as", default = suggested.model) ?: throw UserInputError("No model name given")
+        val answer = terminal.ask("Import as", default = suggested.model) ?: throw UserInputError("No model name given")
         return parseKey(answer.trim())
     }
 

@@ -59,16 +59,21 @@ internal class PublicServer(
                     "The server already runs on ${it.description.bind}:${it.description.port}; stop it first with `runa server stop`",
                 )
             }
+            // The key must be in force before the first request can arrive; with no public listener
+            // it guards nothing, so setting it early is safe.
+            access.apiKey = apiKey
             val server =
                 try {
                     listen(bind, port, log) {
                         if (request.cors) install(CORS) { allowBrowsers() }
                         routes()
                     }
+                } catch (e: Throwable) {
+                    access.apiKey = null
+                    throw e
                 } finally {
                     afterStart()
                 }
-            access.apiKey = apiKey
             open = Open(server, description, apiKey)
             log.info(
                 "The server listens on $bind:$port" + (if (request.cors) ", with CORS" else "") +
@@ -85,8 +90,12 @@ internal class PublicServer(
         lock.withLock {
             val current = open ?: return@withLock false
             open = null
-            access.apiKey = null
-            current.server.stopSuspend(gracePeriodMillis = GRACE_MILLIS, timeoutMillis = STOP_TIMEOUT_MILLIS)
+            // Requests still finishing in the grace period are on the public port and need the key.
+            try {
+                current.server.stopSuspend(gracePeriodMillis = GRACE_MILLIS, timeoutMillis = STOP_TIMEOUT_MILLIS)
+            } finally {
+                access.apiKey = null
+            }
             log.info("The server on ${current.description.bind}:${current.description.port} is closed")
             true
         }

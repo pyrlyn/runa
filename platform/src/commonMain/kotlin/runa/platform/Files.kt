@@ -5,6 +5,7 @@ import okio.FileMetadata
 import okio.FileSystem
 import okio.IOException
 import okio.Path
+import kotlin.random.Random
 
 /**
  * Writes [path] through a temporary sibling and a rename, so a crash or a concurrent reader never
@@ -17,10 +18,17 @@ public fun FileSystem.writeAtomically(
     write: BufferedSink.() -> Unit,
 ) {
     val parent = checkNotNull(path.parent) { "$path has no parent directory" }
-    val temporary = parent / "${path.name}.tmp"
+    // A name of its own per writer: two writers sharing one temporary file would mix their bytes,
+    // and the second rename would find nothing to move.
+    val temporary = parent / "${path.name}.${Random.nextLong().toULong().toString(radix = 36)}.tmp"
     createDirectories(parent)
-    write(temporary, writerAction = write)
-    atomicMove(temporary, path)
+    try {
+        write(temporary, writerAction = write)
+        atomicMove(temporary, path)
+    } catch (e: Throwable) {
+        delete(temporary, mustExist = false)
+        throw e
+    }
 }
 
 /**

@@ -122,17 +122,18 @@ class GetCommandTest {
     fun selectAsksWhichVariantWhenSomeoneCanAnswer() {
         val asked = cli.run("get", "acme/tiny-GGUF", "--select", http = hub(), input = listOf("9", "1"))
         assertEquals(0, asked.exitCode)
-        assertEquals(
+        // The question goes to standard error, so that standard output is the path alone.
+        assertEquals("${directory / "tiny-Q4_K_M.gguf"}\n", asked.stdout)
+        assertContains(
+            asked.stderr,
             """
             |#  VARIANT  SIZE              
             |1  Q4_K_M   374 B             
             |2  Q8_0     3.27 KB  default  
             |3  F16      9.27 KB           
             |Variant (2): Invalid value, choose from [1, 2, 3]
-            |Variant (2): ${directory / "tiny-Q4_K_M.gguf"}
-            |
+            |Variant (2): 
             """.trimMargin(),
-            asked.stdout,
         )
         assertTrue(fileSystem.exists(directory / "tiny-Q4_K_M.gguf"))
 

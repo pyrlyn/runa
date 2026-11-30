@@ -41,6 +41,7 @@ import runa.hub.HubVariant
 import runa.hub.defaultVariant
 import runa.hub.fits
 import runa.hub.variantsOf
+import runa.platform.resolvedMetadataOrNull
 
 @Serializable
 internal data class GetResult(
@@ -209,7 +210,8 @@ internal class GetCommand : CliktCommand(name = "get") {
         val fileSystem = globals.environment.fileSystem
         val paths = variant.files.map { directory / it.name }
         // Checked here as well as by the client, so that nothing announces a download that will not happen.
-        if (variant.files.zip(paths).all { (file, path) -> fileSystem.metadataOrNull(path)?.size == file.size }) return paths to false
+        val present = variant.files.zip(paths).all { (file, path) -> fileSystem.resolvedMetadataOrNull(path)?.size == file.size }
+        if (present) return paths to false
         val parts = if (variant.files.size == 1) "" else " in ${variant.files.size} files"
         globals.log.info { "Downloading ${repo.id}@${variant.label} (${formatBytes(variant.sizeBytes)}$parts) to $directory" }
         if (globals.wantsJson(json) || !terminal.terminalInfo.outputInteractive) {
@@ -233,6 +235,11 @@ internal class GetCommand : CliktCommand(name = "get") {
                 // Nothing was fetched, so there is no progress worth leaving on the screen.
                 if (result.second) animation.refresh(refreshAll = true) else animation.clear()
                 result
+            } catch (e: Throwable) {
+                // A bar left half-drawn would swallow the error message that follows.
+                redraw.cancel()
+                animation.clear()
+                throw e
             } finally {
                 redraw.cancel()
             }

@@ -9,6 +9,7 @@ kotlin {
             api(projects.core)
             api(projects.gguf)
             api(libs.ktor.client.core)
+            implementation(projects.platform)
             implementation(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {

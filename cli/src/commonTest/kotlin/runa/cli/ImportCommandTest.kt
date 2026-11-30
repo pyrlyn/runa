@@ -59,7 +59,7 @@ class ImportCommandTest {
     fun asksForTheNameOnlyWhenSomeoneCanAnswer() {
         val asked = cli.run("import", source.toString(), "--copy", input = listOf("acme/asked"))
         assertEquals(0, asked.exitCode)
-        assertContains(asked.stdout, "Import as (local/Tiny-Llama):")
+        assertContains(asked.stderr, "Import as (local/Tiny-Llama):")
         assertTrue(fileSystem.exists(models / "acme" / "asked" / source.name))
 
         val yes = cli.run("-y", "import", source.toString(), "--copy", input = listOf("acme/ignored"))

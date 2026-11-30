@@ -100,8 +100,9 @@ class ChatCommandTest {
         // In a terminal the list of `load` is shown, and the chat goes on with the choice.
         val chosen = run(input = listOf("2", "hello", "/exit"))
         assertEquals(0, chosen.exitCode, chosen.stderr)
-        assertContains(chosen.stdout, BETA)
+        assertContains(chosen.stderr, BETA)
         assertTrue(chosen.stdout.endsWith("echo: hello\n"), chosen.stdout)
+        assertFalse(BETA in chosen.stdout, "the list of models is not part of the chat's output")
         assertContains(chats().single(), """"model":"$BETA"""")
     }
 

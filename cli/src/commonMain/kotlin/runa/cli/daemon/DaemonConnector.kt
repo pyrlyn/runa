@@ -74,6 +74,17 @@ internal class DaemonConnector(
         return probe(info.port, info.token, info.pid)
     }
 
+    /**
+     * As [find], for a command that changes the daemon's state and would otherwise report success
+     * for nothing: a daemon that cannot be reached is an error then, not one that does not run.
+     */
+    suspend fun findToChange(): DaemonConnection? {
+        find()?.let { return it }
+        if (byAddress) throw BackendError("No runa daemon answers at $address")
+        if (localDaemonAlive()) throw BackendError("The runa daemon runs but does not answer; its log is ${paths.daemonLogFile}")
+        return null
+    }
+
     /** The running daemon; this machine's own is started first when it does not run. */
     suspend fun require(): DaemonConnection {
         find()?.let { return it }
