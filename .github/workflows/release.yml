@@ -75,7 +75,7 @@ jobs:
   assets:
     needs: build
     if: ${{ !inputs.dry-run }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: write # attach install.sh and runa.rb, publish the release
@@ -110,7 +110,7 @@ jobs:
   # variable (unset or `hosted` = the hosted label, `xcode-27-local` = the dedicated Mac).
   macos-runner:
     needs: assets
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
       value: ${{ steps.r.outputs.value }}
