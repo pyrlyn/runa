@@ -19,55 +19,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Which runner the macOS jobs use: pyrlyn/ci's macos-runner action reads the MACOS_RUNNER
-  # variable (unset or `hosted` = the hosted label, `xcode-27-local` = the dedicated Mac).
-  macos-runner:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      value: ${{ steps.r.outputs.value }}
-    steps:
-      - id: r
-        uses: pyrlyn/ci/.github/actions/macos-runner@9675ff42a0e3785beabccb68b0e4fa65910de453 # main
-        with:
-          runner: ${{ vars.MACOS_RUNNER }}
-          value: '["macos-15"]'
-
-  # `docs-only` is "true" when every changed file is documentation (.github/infra.yml); it fails
-  # open, so a failed `config` runs everything.
-  config:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      docs-only: ${{ steps.config.outputs.docs-only }}
-    steps:
-      - id: config
-        uses: pyrlyn/ci/.github/actions/config@9675ff42a0e3785beabccb68b0e4fa65910de453 # main
-
   build:
     name: ${{ matrix.os }} (${{ matrix.target }})
-    needs: [config, macos-runner]
     # Draft PRs skip. A docs-only change still runs the job with every step a no-op, so the
     # required `<os> (<target>)` checks report instead of waiting.
     if: >-
       !cancelled()
       && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
-    # Fork PRs keep the hosted macOS label; MACOS_CI_DISABLED moves the macOS job to Ubuntu as a no-op.
-    runs-on: ${{ vars.MACOS_CI_DISABLED == 'true' && startsWith(matrix.os, 'macos') && 'ubuntu-24.04' || startsWith(matrix.os, 'macos') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON(needs.macos-runner.outputs.value)[0] || matrix.os }}
+    # MACOS_CI_DISABLED moves the macOS job to Ubuntu as a no-op.
+    runs-on: ${{ vars.MACOS_CI_DISABLED == 'true' && startsWith(matrix.os, 'macos') && 'ubuntu-24.04' || matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-15
             target: macosArm64
             task: MacosArm64
           - os: ubuntu-24.04
             target: linuxX64
             task: LinuxX64
     env:
-      RUN: ${{ needs.config.outputs.docs-only != 'true' && !(vars.MACOS_CI_DISABLED == 'true' && startsWith(matrix.os, 'macos')) }}
+      RUN: ${{ !(vars.MACOS_CI_DISABLED == 'true' && startsWith(matrix.os, 'macos')) }}
       SKIP_TESTS: ${{ vars.SKIP_CI_TESTS == 'true' }}
       TEST_MODEL: bartowski/Qwen2.5-0.5B-Instruct-GGUF@Q4_K_M
       TEST_MODEL_FILE: bartowski/Qwen2.5-0.5B-Instruct-GGUF/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf
