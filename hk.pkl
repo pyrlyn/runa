@@ -1,4 +1,4 @@
-amends "package://github.com/jdx/hk/releases/download/v2.5.0/hk@2.5.0#/Config.pkl"
+amends "package://github.com/jdx/hk/releases/download/v2.13.0/hk@2.13.0#/Config.pkl"
 
 // jactionlint (https://github.com/jdx/jactionlint) on workflows, composite actions and
 // dependabot.yml. `.github/jactionlint.yaml` picks the profile and applies the baseline;
