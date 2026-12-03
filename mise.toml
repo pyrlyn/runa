@@ -1,6 +1,9 @@
 # Tool pins for mise users (https://mise.jdx.dev/). The Kotlin/Native toolchain itself comes from
 # the Gradle wrapper and the Kotlin Gradle plugin (see PLAN.md, phase 0); mise only provides the
 # JDK that runs Gradle and the repository lint tools.
+
+min_version = "2026.11.14"
+
 [tools]
 java = "temurin-21" # runs Gradle and the Kotlin/Native compiler
 cmake = "4" # builds the vendored llama.cpp static libraries for cinterop (PLAN.md, phase 4)
