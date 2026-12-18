@@ -1,3 +1,10 @@
+---
+title: Hardware survey and load --auto
+tags:
+  - runa
+  - reference
+---
+
 # Hardware survey and `load --auto`
 
 `runa runtime survey` shows what a machine has to run models with. `runa load --auto` lets the

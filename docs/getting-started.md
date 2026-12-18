@@ -1,12 +1,19 @@
+---
+title: Getting started
+tags:
+  - runa
+  - guide
+---
+
 # Getting started
 
 runa downloads GGUF models, runs them through llama.cpp and serves them to other programs. This
 page goes from nothing to a model that answers, in the order the commands are needed. Every
-command with all of its options is in [commands.md](commands.md).
+command with all of its options is in [[commands|commands.md]].
 
 ## Install
 
-See [install.md](install.md), or build from the source as the [README](../README.md#build) says.
+See [[install|install.md]], or build from the source as the [README](../README.md#build) says.
 
 ```sh
 runa --version
@@ -82,7 +89,7 @@ Loaded bartowski/Qwen2.5-0.5B-Instruct-GGUF@q4_k_m in 0.12 s: context 4096, gpu 
 
 `runa load --estimate-only` prints the memory a model would take and loads nothing. How
 `--auto` chooses, and what `runa runtime survey` tells about the machine, is in
-[hardware.md](hardware.md).
+[[hardware|hardware.md]].
 
 ## Serve other programs
 
@@ -94,7 +101,7 @@ runa server stop
 
 The server speaks the OpenAI API, so a program that has a base URL setting works with
 `http://127.0.0.1:7862/v1`. The endpoints, `curl` examples and the `openai` Python client are in
-[openai.md](openai.md).
+[[openai|openai.md]].
 
 ## The daemon
 
@@ -112,7 +119,7 @@ Server: not running
 ```
 
 `runa daemon down` unloads every model and stops the process; the next command that needs the
-daemon starts it again. The log and its file are described in [logs.md](logs.md).
+daemon starts it again. The log and its file are described in [[logs|logs.md]].
 
 ## Settings
 
@@ -130,7 +137,7 @@ moves all of it.
 ## With LM Studio
 
 `--backend lmstudio` turns the same commands to a running LM Studio: `runa --backend lmstudio ls`
-lists its models, `load`, `chat` and `ps` work on them. See [lmstudio.md](lmstudio.md).
+lists its models, `load`, `chat` and `ps` work on them. See [[lmstudio|lmstudio.md]].
 
 ## Completion and scripts
 
@@ -141,4 +148,4 @@ echo 'source ~/.runa-completion.zsh' >> ~/.zshrc
 
 Every command that prints a table prints JSON with `--json`, and the exit code tells a mistake in
 the command (2) from a failure of the daemon, the engine or the hub (3); the table is in
-[commands.md](commands.md).
+[[commands|commands.md]].

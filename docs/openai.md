@@ -1,3 +1,10 @@
+---
+title: The OpenAI-compatible API
+tags:
+  - runa
+  - reference
+---
+
 # The OpenAI-compatible API
 
 `runa server start` serves the models of this machine to programs that speak the OpenAI API.
