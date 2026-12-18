@@ -52,7 +52,14 @@ public data class MemoryEstimate(
     /** The KV cache and compute buffers for the requested context length. */
     val contextBytes: Long,
 ) {
-    val totalBytes: Long get() = weightsBytes + contextBytes
+    /** Never negative, even when a corrupt header makes [contextBytes] [Long.MAX_VALUE]. */
+    val totalBytes: Long
+        get() =
+            if (contextBytes > Long.MAX_VALUE - weightsBytes) {
+                Long.MAX_VALUE
+            } else {
+                weightsBytes + contextBytes
+            }
 }
 
 /**
