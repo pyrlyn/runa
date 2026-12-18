@@ -176,6 +176,17 @@ class ModelStoreTest {
     }
 
     @Test
+    fun aSplitWithAnOutOfRangePartIsNotListedAsAModel() {
+        val repo = modelsDir / "acme" / "big"
+        write(repo / "big-Q4_K_M-00001-of-00002.gguf")
+        write(repo / "big-Q4_K_M-00003-of-00002.gguf")
+
+        val listing = store.list()
+        assertTrue(listing.models.isEmpty())
+        assertEquals(1, listing.problems.size)
+    }
+
+    @Test
     fun variantNamesFallBackToTheFileName() {
         val repo = modelsDir / "acme" / "mix"
         write(repo / "story-Q4_K_M.gguf")
@@ -204,6 +215,23 @@ class ModelStoreTest {
         fileSystem.write(zip) { writeUtf8("PK not a model") }
         assertContains(failure(zip), "is not a GGUF model: Not a GGUF file")
         assertContains(failure(write(root / "big-00001-of-00002.gguf")), "big-00002-of-00002.gguf is missing")
+    }
+
+    @Test
+    fun inspectRejectsOutOfRangeSplitIndices() {
+        for (part in listOf("big-00000-of-00000.gguf", "big-00003-of-00002.gguf")) {
+            val source = write(root / part)
+            assertContains(assertFailsWith<UserInputError> { store.inspect(source) }.message.orEmpty(), "invalid split part")
+        }
+    }
+
+    @Test
+    fun importPreservesUpperCaseSplitNames() {
+        val parts = (1..2).map { write(root / "downloads" / "big-Q4_K_M-0000$it-of-00002.GGUF") }
+        val plan = store.planImport(store.inspect(parts.last()), ModelKey("acme", "big"))
+        assertEquals(parts.map { it.name }, plan.steps.map { it.destination.name })
+        store.import(plan, ImportMode.COPY)
+        assertEquals(parts.map { it.name }, store.list().models.single().files.map { it.name })
     }
 
     @Test
