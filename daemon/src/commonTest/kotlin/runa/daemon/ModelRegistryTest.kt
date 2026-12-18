@@ -14,6 +14,7 @@ import runa.core.LoadConfig
 import runa.core.UserInputError
 import runa.core.api.AutoChoice
 import runa.engine.testing.FakeEngine
+import runa.store.StoreListing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -283,6 +284,27 @@ class ModelRegistryTest {
             assertEquals(null, registry.load(LoadSpec("beta")).auto)
             assertEquals(null, registry.estimate(LoadSpec("beta")).auto)
             assertFailsWith<UserInputError> { registry.estimate(LoadSpec("alpha", contextLength = 0, auto = true)) }
+        }
+
+    @Test
+    fun autoIgnoresANegativeTrainedContext() =
+        runTest {
+            val gpu = FakeEngine(gpuOffload = true)
+            // A UINT64 context_length above Long.MAX_VALUE is stored as a negative number.
+            val corruptModel = stored("gamma").copy(contextLength = -100)
+            val corrupt = StoreListing(listOf(corruptModel), emptyList())
+            val registry =
+                ModelRegistry(
+                    gpu,
+                    { corrupt },
+                    modelsDir,
+                    backgroundScope,
+                    LoadDefaults(),
+                    { MachineMemory(16 * GIB, GpuMemory(12 * GIB, unified = true)) },
+                    testScheduler.timeSource,
+                )
+            val chosen = registry.estimate(LoadSpec("gamma", auto = true)).auto
+            assertEquals(AutoChoice(MAX_AUTO_CONTEXT, "max"), chosen)
         }
 
     @Test

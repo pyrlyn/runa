@@ -27,6 +27,8 @@ import runa.engine.Tool
 import runa.engine.ToolChoice
 import runa.engine.llama.cinterop.LLAMA_POOLING_TYPE_MEAN
 import runa.engine.toCompletion
+import runa.gguf.GgufType
+import runa.gguf.GgufWriter
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -117,6 +119,29 @@ class LlamaEngineTest {
                 FileSystem.SYSTEM.delete(link)
             }
         }
+
+    @Test
+    fun aNegativeTrainedContextIsIgnored() {
+        // A UINT64 context_length above Long.MAX_VALUE reads as a negative number.
+        val suffix = Random.nextLong().toULong()
+        val file = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "runa-negative-context-$suffix.gguf"
+        FileSystem.SYSTEM.write(file) {
+            GgufWriter()
+                .put("general.architecture", "llama")
+                .put("llama.context_length", -100, GgufType.UINT64)
+                .put("llama.block_count", 32)
+                .put("llama.embedding_length", 4096)
+                .put("llama.attention.head_count", 32)
+                .writeTo(this)
+        }
+        try {
+            // Counted as a model that does not say: 4096 tokens are estimated, not -100.
+            val estimate = testEngine.estimateMemory(file, LoadConfig(contextLength = 4096))
+            assertEquals(32L * 4096 * 32 * (128 + 128) * 2, estimate.contextBytes)
+        } finally {
+            FileSystem.SYSTEM.delete(file)
+        }
+    }
 
     @Test
     fun aContextLongerThanTheModelsIsLowered() =
