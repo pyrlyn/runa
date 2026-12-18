@@ -20,3 +20,7 @@ local.properties
 
 # brand tooling
 /brand/node_modules/
+
+# Obsidian: the vault settings in .obsidian/app.json are tracked, the rest is per user
+.obsidian/workspace*.json
+.obsidian/cache
