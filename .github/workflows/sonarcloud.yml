@@ -17,8 +17,13 @@ concurrency:
 
 jobs:
   analysis:
-    # Fork PRs do not receive the organization token. Never use pull_request_target.
-    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)
+    # Fork and Dependabot PRs do not receive the organization token. Never use pull_request_target.
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      !github.event.pull_request.draft))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
