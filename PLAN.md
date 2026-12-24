@@ -848,6 +848,9 @@ What was done:
   `./gradlew :app:linkReleaseExecutable<Target>`, upload the binary as an artifact.
 - Integration steps in the build job (phase 4 onward) with the cached test model; draft PRs skip
   CI as today.
+- `ci.yml` runs ktlint, then Linux, then macOS, and a failed job stops the rest. It starts once per
+  pull request, when it is opened or marked ready for review; comment `/ci` on the pull request to
+  run it for the last commit.
 - macOS jobs can use pyrlyn/ci's `macos-runner` action (`MACOS_RUNNER` variable) as before.
 
 ## 11. Packaging and release

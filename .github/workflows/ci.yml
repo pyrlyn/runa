@@ -1,6 +1,11 @@
 # Gradle build of the Kotlin/Native CLI (PLAN.md, section 10): `./gradlew check` and the release
 # executable on each target's own runner, since a target's tests run only on its own OS. Job
 # names `<os> (<target>)` are the checks to require on main.
+#
+# Order: ktlint, then Linux, then macOS; a failed job stops the rest. A pull request starts CI once,
+# when it is opened or marked ready for review; drafts and later pushes start nothing. Comment `/ci`
+# or `run ci` on the pull request to run it for the last commit (ci-command.yml); `manual-result`
+# then copies the result to that commit.
 name: ci
 
 on:
@@ -8,43 +13,54 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A pull request and the manual runs on its branch share a group, so a new run replaces the old one.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event.pull_request.head.label || format('{0}:{1}', github.repository_owner, github.ref_name) }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  SKIP_TESTS: ${{ vars.SKIP_CI_TESTS == 'true' }}
+  TEST_MODEL: bartowski/Qwen2.5-0.5B-Instruct-GGUF@Q4_K_M
+  TEST_MODEL_FILE: bartowski/Qwen2.5-0.5B-Instruct-GGUF/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf
 
 jobs:
-  build:
-    name: ${{ matrix.os }} (${{ matrix.target }})
-    # Draft PRs skip. A docs-only change still runs the job with every step a no-op, so the
-    # required `<os> (<target>)` checks report instead of waiting.
-    if: >-
-      !cancelled()
-      && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
-    # MACOS_CI_DISABLED moves the macOS job to Ubuntu as a no-op.
-    runs-on: ${{ vars.MACOS_CI_DISABLED == 'true' && startsWith(matrix.os, 'macos') && 'ubuntu-24.04' || matrix.os }}
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-15
-            target: macosArm64
-            task: MacosArm64
-          - os: ubuntu-24.04
-            target: linuxX64
-            task: LinuxX64
-    env:
-      RUN: ${{ !(vars.MACOS_CI_DISABLED == 'true' && startsWith(matrix.os, 'macos')) }}
-      SKIP_TESTS: ${{ vars.SKIP_CI_TESTS == 'true' }}
-      TEST_MODEL: bartowski/Qwen2.5-0.5B-Instruct-GGUF@Q4_K_M
-      TEST_MODEL_FILE: bartowski/Qwen2.5-0.5B-Instruct-GGUF/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf
+  ktlint:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
+      # The submodule too: the Gradle build reads the version of llama.cpp from it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Install tools (mise.toml)
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          version: "2026.12.10"
+          install: true
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - run: ./gradlew ktlintCheck --console=plain
+
+  linux:
+    name: ubuntu-24.04 (linuxX64)
+    needs: ktlint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      RUN: true
+      BUILD_TARGET: linuxX64
+      BUILD_TASK: LinuxX64
+    steps: &build-steps
       - if: env.RUN == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,18 +94,18 @@ jobs:
 
       - if: env.RUN == 'true'
         name: Link the release executable
-        run: ./gradlew :app:linkReleaseExecutable${{ matrix.task }} --console=plain
+        run: ./gradlew :app:linkReleaseExecutable${{ env.BUILD_TASK }} --console=plain
 
       - if: env.RUN == 'true'
         name: Smoke test
-        run: app/build/bin/${{ matrix.target }}/releaseExecutable/runa.kexe --version
+        run: app/build/bin/${{ env.BUILD_TARGET }}/releaseExecutable/runa.kexe --version
 
       # Integration (PLAN.md, phase 10): archives packed the way release.yml packs them, installed
       # by scripts/install.sh and named by scripts/formula.sh.
       - if: env.RUN == 'true' && env.SKIP_TESTS != 'true'
         name: Install script and formula test
         env:
-          RUNA: app/build/bin/${{ matrix.target }}/releaseExecutable/runa.kexe
+          RUNA: app/build/bin/${{ env.BUILD_TARGET }}/releaseExecutable/runa.kexe
         run: app/integration/install.sh "$RUNA"
 
       # Integration (PLAN.md, phase 4): the engine tests skip without real weights, so one small
@@ -106,19 +122,19 @@ jobs:
         name: Download the test model
         env:
           RUNA_HOME: ${{ runner.temp }}/runa
-        run: app/build/bin/${{ matrix.target }}/releaseExecutable/runa.kexe --yes get "$TEST_MODEL"
+        run: app/build/bin/${{ env.BUILD_TARGET }}/releaseExecutable/runa.kexe --yes get "$TEST_MODEL"
 
       - if: env.RUN == 'true' && env.SKIP_TESTS != 'true'
         name: Engine tests on the test model
         env:
           RUNA_TEST_MODEL: ${{ runner.temp }}/runa/models/${{ env.TEST_MODEL_FILE }}
-        run: ./gradlew :engine-llama:${{ matrix.target }}Test --console=plain
+        run: ./gradlew :engine-llama:${{ env.BUILD_TARGET }}Test --console=plain
 
       - if: env.RUN == 'true' && env.SKIP_TESTS != 'true'
         name: The same seed gives the same answer
         env:
           RUNA_HOME: ${{ runner.temp }}/runa
-          RUNA: app/build/bin/${{ matrix.target }}/releaseExecutable/runa.kexe
+          RUNA: app/build/bin/${{ env.BUILD_TARGET }}/releaseExecutable/runa.kexe
         run: |
           ask() { "$RUNA" run "$TEST_MODEL" "Name three colours." --temp 0 --seed 1 --max-tokens 32; }
           first="$(ask)"
@@ -131,7 +147,7 @@ jobs:
       - if: env.RUN == 'true' && env.SKIP_TESTS != 'true'
         name: Daemon integration test
         env:
-          RUNA: app/build/bin/${{ matrix.target }}/releaseExecutable/runa.kexe
+          RUNA: app/build/bin/${{ env.BUILD_TARGET }}/releaseExecutable/runa.kexe
           MODELS: ${{ runner.temp }}/runa/models
         run: app/integration/daemon.sh "$RUNA" "$MODELS" "$TEST_MODEL"
 
@@ -139,7 +155,7 @@ jobs:
       - if: env.RUN == 'true' && env.SKIP_TESTS != 'true'
         name: Server integration test
         env:
-          RUNA: app/build/bin/${{ matrix.target }}/releaseExecutable/runa.kexe
+          RUNA: app/build/bin/${{ env.BUILD_TARGET }}/releaseExecutable/runa.kexe
           MODELS: ${{ runner.temp }}/runa/models
         run: app/integration/server.sh "$RUNA" "$MODELS" "$TEST_MODEL"
 
@@ -147,7 +163,7 @@ jobs:
       - if: env.RUN == 'true' && env.SKIP_TESTS != 'true'
         name: Chat integration test
         env:
-          RUNA: app/build/bin/${{ matrix.target }}/releaseExecutable/runa.kexe
+          RUNA: app/build/bin/${{ env.BUILD_TARGET }}/releaseExecutable/runa.kexe
           MODELS: ${{ runner.temp }}/runa/models
         run: app/integration/chat.sh "$RUNA" "$MODELS" "$TEST_MODEL"
 
@@ -155,7 +171,7 @@ jobs:
       - if: env.RUN == 'true' && env.SKIP_TESTS != 'true'
         name: Log integration test
         env:
-          RUNA: app/build/bin/${{ matrix.target }}/releaseExecutable/runa.kexe
+          RUNA: app/build/bin/${{ env.BUILD_TARGET }}/releaseExecutable/runa.kexe
           MODELS: ${{ runner.temp }}/runa/models
         run: app/integration/logs.sh "$RUNA" "$MODELS" "$TEST_MODEL"
 
@@ -164,13 +180,35 @@ jobs:
       - if: env.RUN == 'true' && env.SKIP_TESTS != 'true'
         name: OpenAI client smoke test
         env:
-          RUNA: app/build/bin/${{ matrix.target }}/releaseExecutable/runa.kexe
+          RUNA: app/build/bin/${{ env.BUILD_TARGET }}/releaseExecutable/runa.kexe
           MODELS: ${{ runner.temp }}/runa/models
         run: app/integration/openai.sh "$RUNA" "$MODELS" "$TEST_MODEL"
 
       - if: env.RUN == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: runa-${{ matrix.target }}
-          path: app/build/bin/${{ matrix.target }}/releaseExecutable/runa.kexe
+          name: runa-${{ env.BUILD_TARGET }}
+          path: app/build/bin/${{ env.BUILD_TARGET }}/releaseExecutable/runa.kexe
           if-no-files-found: error
+
+  macos:
+    name: macos-15 (macosArm64)
+    needs: linux
+    # MACOS_CI_DISABLED moves the macOS job to Ubuntu as a no-op, so its check still reports.
+    runs-on: ${{ vars.MACOS_CI_DISABLED == 'true' && 'ubuntu-24.04' || 'macos-15' }}
+    timeout-minutes: 60
+    env:
+      RUN: ${{ vars.MACOS_CI_DISABLED != 'true' }}
+      BUILD_TARGET: macosArm64
+      BUILD_TASK: MacosArm64
+    steps: *build-steps
+
+  manual-result:
+    name: manual result
+    needs: [ktlint, linux, macos]
+    if: always() && github.event_name == 'workflow_dispatch'
+    permissions:
+      statuses: write
+    uses: pyrlyn/ci/.github/workflows/ci-report.yml@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106
+    with:
+      needs: ${{ toJSON(needs) }}
