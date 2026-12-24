@@ -38,6 +38,13 @@ class HubVariantTest {
     }
 
     @Test
+    fun missingOrDuplicateSplitIndicesDoNotFormACompleteVariant() {
+        val first = file("big-Q6_K-00001-of-00002.gguf", gb)
+        assertTrue(variantsOf(listOf(first, file("big-Q6_K-00003-of-00002.gguf", gb))).isEmpty())
+        assertTrue(variantsOf(listOf(first, file("big-Q6_K-00001-of-00002.GGUF", gb))).isEmpty())
+    }
+
+    @Test
     fun aVariantWithoutQuantizationInItsNameIsLabelledByItsFileName() {
         val variant = variantsOf(listOf(file("tiny.gguf", 10))).single()
         assertNull(variant.quantization)
