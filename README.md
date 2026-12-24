@@ -11,6 +11,7 @@ The implementation plan, phases and acceptance criteria are in [`PLAN.md`](PLAN.
 
 ## Documentation
 
+- [`docs/Home.md`](docs/Home.md): the map of all documentation, an Obsidian vault.
 - [`docs/getting-started.md`](docs/getting-started.md): from nothing to a model that answers.
 - [`docs/commands.md`](docs/commands.md): every command and its options, written from `--help`.
 - [`docs/openai.md`](docs/openai.md): the OpenAI-compatible API, with `curl` and the `openai`
