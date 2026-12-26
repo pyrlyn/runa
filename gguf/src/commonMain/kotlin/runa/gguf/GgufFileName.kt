@@ -9,18 +9,36 @@ public data class GgufSplitPart(
     val stem: String,
     val index: Int,
     val total: Int,
+    private val separator: String = "-of-",
+    private val extension: String = GGUF_EXTENSION,
 ) {
+    public val isValid: Boolean get() = index in 1..total
+
     /** The file name of part [index] of the same model. */
-    public fun fileName(index: Int): String = "$stem-${pad(index)}-of-${pad(total)}$GGUF_EXTENSION"
+    public fun fileName(index: Int): String = "$stem-${pad(index)}$separator${pad(total)}$extension"
 
     private fun pad(number: Int) = number.toString().padStart(5, '0')
 
     public companion object {
-        private val PATTERN = Regex("(.+)-(\\d{5})-of-(\\d{5})\\.gguf", RegexOption.IGNORE_CASE)
+        private val PATTERN = Regex("(.+)-(\\d{5})(-of-)(\\d{5})(\\.gguf)", RegexOption.IGNORE_CASE)
 
         /** Null when [fileName] is not a part of a split model. */
         public fun parse(fileName: String): GgufSplitPart? =
-            PATTERN.matchEntire(fileName)?.destructured?.let { (stem, index, total) -> GgufSplitPart(stem, index.toInt(), total.toInt()) }
+            PATTERN.matchEntire(fileName)?.destructured?.let { (stem, index, separator, total, extension) ->
+                GgufSplitPart(stem, index.toInt(), total.toInt(), separator, extension)
+            }
+    }
+}
+
+/** One unsplit file, or exactly one of every part of a single split model. */
+public fun isCompleteGgufSet(fileNames: List<String>): Boolean {
+    val first = fileNames.firstOrNull() ?: return false
+    val split = GgufSplitPart.parse(first) ?: return fileNames.size == 1
+    if (fileNames.size != split.total) return false
+    val indices = mutableSetOf<Int>()
+    return fileNames.all { name ->
+        val part = GgufSplitPart.parse(name)
+        part != null && part.stem == split.stem && part.total == split.total && part.isValid && indices.add(part.index)
     }
 }
 

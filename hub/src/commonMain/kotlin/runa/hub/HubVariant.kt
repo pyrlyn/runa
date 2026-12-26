@@ -2,6 +2,7 @@ package runa.hub
 
 import runa.gguf.GgufSplitPart
 import runa.gguf.ggufStem
+import runa.gguf.isCompleteGgufSet
 import runa.gguf.isGgufFileName
 import runa.gguf.quantizationInName
 
@@ -42,8 +43,7 @@ public fun variantsOf(files: List<HubFile>): List<HubVariant> =
         }.values
         .mapNotNull { parts ->
             val sorted = parts.sortedBy { it.name }
-            val total = GgufSplitPart.parse(sorted.first().name)?.total ?: 1
-            if (sorted.size == total) HubVariant(quantizationInName(ggufStem(sorted.first().name)), sorted) else null
+            if (isCompleteGgufSet(sorted.map { it.name })) HubVariant(quantizationInName(ggufStem(sorted.first().name)), sorted) else null
         }.sortedBy { it.sizeBytes }
 
 /**

@@ -27,6 +27,12 @@ class GgufFileNameTest {
     }
 
     @Test
+    fun siblingNamesPreserveTheSpellingOfTheSplitSuffix() {
+        val part = GgufSplitPart.parse("big-00002-OF-00003.GGUF")
+        assertEquals("big-00001-OF-00003.GGUF", part?.fileName(1))
+    }
+
+    @Test
     fun findsTheQuantizationAtTheEndOfAName() {
         val cases =
             mapOf(
