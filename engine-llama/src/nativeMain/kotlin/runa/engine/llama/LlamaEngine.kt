@@ -189,7 +189,12 @@ public class LlamaEngine(
             header: GgufHeader,
             config: LoadConfig,
         ): Int {
-            val trained = header.contextLength?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt()
+            // A UINT64 above Long.MAX_VALUE reads as a negative number; that is no context length.
+            val trained =
+                header.contextLength
+                    ?.takeIf { it > 0 }
+                    ?.coerceAtMost(Int.MAX_VALUE.toLong())
+                    ?.toInt()
             val wanted = config.contextLength
             return when {
                 wanted == null -> trained ?: 0

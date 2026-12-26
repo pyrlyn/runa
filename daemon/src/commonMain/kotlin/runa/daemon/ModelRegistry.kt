@@ -273,7 +273,12 @@ public class ModelRegistry(
             held = held,
             contextLength = context,
             gpu = spec.gpu,
-            trainedContext = model.contextLength?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt(),
+            // A UINT64 above Long.MAX_VALUE reads as a negative number; that is no context length.
+            trainedContext =
+                model.contextLength
+                    ?.takeIf { it > 0 }
+                    ?.coerceAtMost(Int.MAX_VALUE.toLong())
+                    ?.toInt(),
         ) { context -> engine.estimateMemory(model.path, LoadConfig(contextLength = context)).totalBytes }
     }
 
