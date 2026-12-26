@@ -9,18 +9,16 @@ tags:
 
 ## Toolchain
 
-| Tool | Version | Where it is pinned |
-| --- | --- | --- |
-| JDK | Temurin 21 | `mise.toml`; runs Gradle and the Kotlin/Native compiler |
-| CMake | 4 | `mise.toml`; builds the llama.cpp static libraries |
-| Gradle | 9.9.2 | `gradle/wrapper/gradle-wrapper.properties` |
-| Kotlin | 2.4.21 | `gradle/libs.versions.toml` |
-| Ktor, Clikt, Mordant, Okio, kotlinx.coroutines, kotlinx.serialization | 3.6.1, 5.2.1, 3.1.1, 3.18.2, 1.11.0, 1.13.0 | `gradle/libs.versions.toml` |
-| ktlint | 1.8.0 (Gradle plugin 14.2.0) | `gradle/libs.versions.toml` |
-| jactionlint, hk, shellcheck | 2.6.0, 2.15.0, 0.12.0 | `mise.toml`; workflow lint |
+| Tool | Where the version is pinned |
+| --- | --- |
+| JDK, runs Gradle and the Kotlin/Native compiler | [`mise.toml`](../mise.toml) |
+| CMake, builds the llama.cpp static libraries | [`mise.toml`](../mise.toml) |
+| jactionlint, hk, shellcheck, the workflow lint | [`mise.toml`](../mise.toml) |
+| Gradle | [`gradle/wrapper/gradle-wrapper.properties`](../gradle/wrapper/gradle-wrapper.properties) |
+| Kotlin, Ktor, Clikt, Mordant, Okio, kotlinx.coroutines, kotlinx.serialization, ktlint | [`gradle/libs.versions.toml`](../gradle/libs.versions.toml) |
 
 The Kotlin/Native toolchain itself is downloaded by the Kotlin Gradle plugin; mise provides only
-the JDK, CMake and the lint tools. `mise.toml` asks for mise 2026.11.14 or newer.
+the JDK, CMake and the lint tools. `min_version` in `mise.toml` is the oldest mise that works.
 
 llama.cpp is a git submodule at `third_party/llama.cpp`, so the checkout needs its submodules.
 
@@ -90,16 +88,22 @@ daemon the user runs.
 
 ## CI
 
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) is the only workflow. It runs on pushes
-to `main`, on pull requests to `main` (drafts are skipped) and on manual dispatch, with one job
-per target:
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on pushes to `main` and once per
+pull request to `main`, when it is opened, reopened or marked ready for review. Drafts and later
+pushes start nothing. To run it again for the last commit, someone with write access comments
+`/ci` or `run ci` on the pull request
+([`ci-command.yml`](../.github/workflows/ci-command.yml)); the `manual result` job then copies the
+outcome of that run to the commit.
 
-| Runner | Target |
-| --- | --- |
-| `macos-15` | `macosArm64` |
-| `ubuntu-24.04` | `linuxX64` |
+The jobs run one after another, and a failed one stops the rest:
 
-`linuxArm64` has no CI job. Each job
+| Job | Runner | What it does |
+| --- | --- | --- |
+| `ktlint` | Linux | `./gradlew ktlintCheck` |
+| `linux` | Linux x64 | the steps below for `linuxX64` |
+| `macos` | macOS arm64 | the steps below for `macosArm64` |
+
+`linuxArm64` has no CI job. The `linux` and `macos` jobs each
 
 1. checks out with submodules and installs the tools of `mise.toml`;
 2. runs `./gradlew check`;
@@ -112,14 +116,15 @@ per target:
 7. uploads the executable as the artifact `runa-<target>`.
 
 Two repository variables change this: `MACOS_CI_DISABLED=true` turns the macOS job into a no-op on
-an Ubuntu runner, and `SKIP_CI_TESTS=true` skips the test steps and keeps the build.
+an Ubuntu runner, and `SKIP_CI_TESTS=true` skips the test steps and keeps ktlint and the build. A
+green run then says nothing about the tests, so run `./gradlew check` locally.
 
 Dependency updates come from Renovate (`renovate.json`).
 
 ## Releases
 
-The version is the `version` of `gradle.properties` (`0.1.0-dev` at present); `app` bakes it and
-the git commit into the executable.
+The version is the `version` of `gradle.properties`; `app` bakes it and the git commit into the
+executable.
 
 - `scripts/build-release.sh` builds the release executable of one target
   (`TARGET=<triple> [TAG=vX.Y.Z] scripts/build-release.sh`) into `build/release/<triple>/runa`.

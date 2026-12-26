@@ -23,7 +23,7 @@ leaves it.
   [`ChatTurn.kt`](../../engine-llama/src/commonMain/kotlin/runa/engine/llama/ChatTurn.kt) (the
   JSON that crosses the shim),
   [`Sizing.kt`](../../engine-llama/src/commonMain/kotlin/runa/engine/llama/Sizing.kt) (KV cache
-  size, GPU layer count),
+  size, GPU layer count; a corrupt header gives the largest size, never a small one),
   [`StopFilter.kt`](../../engine-llama/src/commonMain/kotlin/runa/engine/llama/StopFilter.kt) and
   [`Utf8Assembler.kt`](../../engine-llama/src/commonMain/kotlin/runa/engine/llama/Utf8Assembler.kt).
 

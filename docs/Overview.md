@@ -31,7 +31,7 @@ an OpenAI-compatible endpoint without a desktop application.
 ## Current state
 
 The code is written in Kotlin/Native. [PLAN.md](../PLAN.md) describes the work as twelve phases
-(0 to 11) and marks every one as implemented. The version in `gradle.properties` is `0.1.0-dev`.
+(0 to 11) and marks every one as implemented.
 
 What works, by the status lines of the plan and the tests and CI steps behind them:
 
