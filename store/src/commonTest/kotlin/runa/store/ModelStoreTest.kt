@@ -231,7 +231,8 @@ class ModelStoreTest {
         val plan = store.planImport(store.inspect(parts.last()), ModelKey("acme", "big"))
         assertEquals(parts.map { it.name }, plan.steps.map { it.destination.name })
         store.import(plan, ImportMode.COPY)
-        assertEquals(parts.map { it.name }, store.list().models.single().files.map { it.name })
+        val stored = store.list().models.single()
+        assertEquals(parts.map { it.name }, stored.files.map { it.name })
     }
 
     @Test
