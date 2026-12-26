@@ -1,3 +1,10 @@
+---
+title: Logs
+tags:
+  - runa
+  - reference
+---
+
 # Logs
 
 The daemon tells whoever listens what it does while it does it, and keeps a log file.

@@ -1,3 +1,10 @@
+---
+title: Installing runa
+tags:
+  - runa
+  - guide
+---
+
 # Installing runa
 
 runa is one executable. A release carries it for macOS on Apple Silicon and for Linux (glibc) on
@@ -96,6 +103,13 @@ the hub.
 The Linux builds compute on the CPU. The macOS build uses Metal.
 
 ## How a release is made
+
+> [!warning]
+> `.github/workflows/bump.yml` and `.github/workflows/release.yml` are not in the repository at
+> present: they called shared workflows of pyrlyn/ci that no longer exist and were removed with
+> them. `scripts/release.sh` without `--dry-run` or `--local` still starts `bump.yml`, so the
+> steps below describe the intended process, which does not run until the workflows are back.
+> See [[Build#Releases]].
 
 A release is made by the `Bump and release` workflow (`.github/workflows/bump.yml`) and by
 nothing else; nobody pushes a `v*` tag by hand.

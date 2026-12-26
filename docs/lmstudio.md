@@ -1,3 +1,10 @@
+---
+title: LM Studio
+tags:
+  - runa
+  - guide
+---
+
 # LM Studio
 
 runa runs models itself and does not need LM Studio. With `--backend lmstudio` the model commands
