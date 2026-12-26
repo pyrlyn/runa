@@ -229,8 +229,11 @@ public class ModelStore(
                     if (isCompleteGgufSet(parts.map { it.first.name })) return@mapNotNull parts
                     val total = checkNotNull(GgufSplitPart.parse(parts.first().first.name)).total
                     val message =
-                        if (parts.size == total) "split model has invalid or duplicate part numbers"
-                        else "split model with ${parts.size} of $total parts"
+                        if (parts.size == total) {
+                            "split model has invalid or duplicate part numbers"
+                        } else {
+                            "split model with ${parts.size} of $total parts"
+                        }
                     problems += StoreProblem(parts.first().first, message)
                     null
                 }
