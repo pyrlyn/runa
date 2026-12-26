@@ -24,3 +24,4 @@ local.properties
 # Obsidian: the vault settings in .obsidian/app.json are tracked, the rest is per user
 /.obsidian/*
 !/.obsidian/app.json
+ci/cue/.deps/
