@@ -2,7 +2,7 @@
 # the Gradle wrapper and the Kotlin Gradle plugin (see PLAN.md, phase 0); mise only provides the
 # JDK that runs Gradle and the repository lint tools.
 
-min_version = "2026.11.14"
+min_version = "2026.12.10"
 
 [tools]
 java = "temurin-21" # runs Gradle and the Kotlin/Native compiler

@@ -22,7 +22,17 @@ internal fun kvCacheBytes(
     val keyLength = header.architectureLong("attention.key_length") ?: headLength
     val valueLength = header.architectureLong("attention.value_length") ?: headLength
     val cells = (contextLength + CONTEXT_STEP - 1) / CONTEXT_STEP * CONTEXT_STEP
-    return layers * cells * kvHeads * (keyLength + valueLength) * F16_BYTES
+    if (contextLength < 0) return Long.MAX_VALUE
+    val factors = listOf(layers, cells, kvHeads, keyLength + valueLength, F16_BYTES)
+    // A UINT64 above Long.MAX_VALUE reads as a negative number, and a product that wraps around
+    // comes out too small, even zero or negative: either would make a huge cache look free.
+    if (factors.any { it < 0 } || keyLength < 0 || valueLength < 0) return Long.MAX_VALUE
+    var bytes = 1L
+    for (factor in factors) {
+        if (factor != 0L && bytes > Long.MAX_VALUE / factor) return Long.MAX_VALUE
+        bytes *= factor
+    }
+    return bytes
 }
 
 /**
