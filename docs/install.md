@@ -7,9 +7,9 @@ tags:
 
 # Installing runa
 
-runa is one executable. A release carries it for macOS on Apple Silicon and for Linux (glibc) on
-x86-64 and arm64. Until the first release is out, build it from the source: see the
-[README](../README.md#build).
+runa is one executable. No GitHub Release or downloadable installer is published yet. The current path is to [get source on GitHub](https://github.com/pyrlyn/runa) and build it as the [README](../README.md#build) describes. See [[Status]] for availability.
+
+The planned release targets are macOS Apple Silicon and Linux (glibc) x86-64 and arm64. The following release installation examples are for maintainers and future users after the release assets are published; they do not work today.
 
 ## The install script
 
