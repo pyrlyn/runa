@@ -49,7 +49,7 @@ workflows: ci: {
 				name: "Install tools (mise.toml)"
 				uses: shared.#Actions.mise.ref
 				with: {
-					version: "2026.12.10"
+					version: "2026.12.15"
 					install: true
 				}
 			}, {
@@ -80,7 +80,7 @@ workflows: ci: {
 				name: "Install tools (mise.toml)"
 				uses: shared.#Actions.mise.ref
 				with: {
-					version: "2026.12.10"
+					version: "2026.12.15"
 					install: true
 				}
 			}, {
@@ -240,7 +240,7 @@ workflows: ci: {
 				name: "Install tools (mise.toml)"
 				uses: shared.#Actions.mise.ref
 				with: {
-					version: "2026.12.10"
+					version: "2026.12.15"
 					install: true
 				}
 			}, {
