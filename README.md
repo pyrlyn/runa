@@ -12,6 +12,13 @@ through llama.cpp and does not need LM Studio.
 
 The implementation plan, phases and acceptance criteria are in [`PLAN.md`](PLAN.md).
 
+## Install
+
+[View the source on GitHub](https://github.com/pyrlyn/runa). There is no published
+GitHub Release or Homebrew formula yet, so the downloadable installer is not available.
+Build from source below. Planned release installers, archive formats and Linux
+requirements are described in [`docs/install.md`](docs/install.md).
+
 ## Documentation
 
 - [`docs/Home.md`](docs/Home.md): the map of all documentation, an Obsidian vault.
@@ -25,16 +32,6 @@ The implementation plan, phases and acceptance criteria are in [`PLAN.md`](PLAN.
 - [`docs/hardware.md`](docs/hardware.md): what `runa runtime survey` tells about a machine, and
   how `runa load --auto` chooses by it.
 - [`docs/install.md`](docs/install.md): installation, and how a release is made.
-
-## Install
-
-```sh
-curl -fsSL https://github.com/pyrlyn/runa/releases/latest/download/install.sh | sh
-```
-
-for macOS on Apple Silicon and Linux on x86-64 and arm64, once the first release is out. The
-Homebrew formula, the archives, what Linux must have and how a release is made are in
-[`docs/install.md`](docs/install.md).
 
 ## Build
 

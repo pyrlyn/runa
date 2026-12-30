@@ -13,7 +13,7 @@ command with all of its options is in [[commands|commands.md]].
 
 ## Install
 
-See [[install|install.md]], or build from the source as the [README](../README.md#build) says.
+No published installer is available yet; [get the source on GitHub](https://github.com/pyrlyn/runa) and build it as the [README](../README.md#build) describes. See [[install|install.md]] for planned distributions.
 
 ```sh
 runa --version
