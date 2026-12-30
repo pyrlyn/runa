@@ -879,7 +879,7 @@ This pull request removes the previous implementation and everything tied to it:
 Kept: `LICENSE` and `PRICING.md` (licensing), `brand/` (logos and colour tokens),
 `.coderabbit.yaml` and `renovate.json` (org-wide configuration), `.github/FUNDING.yml`,
 `pipeline.yml`, `coderabbit-issues.yml`, `release-ci-alert.yml` with `.github/infra.yml` reduced to
-workflow and licence checks, `hk.pkl` and the jactionlint configuration, `.editorconfig`.
+workflow and licence checks, `hk.pkl` and the arbitre configuration, `.editorconfig`.
 Rewritten: `README.md`, `CONTRIBUTING.md`, `mise.toml`, `.gitignore`, `.gitattributes`.
 
 ## 13. Risks and open questions

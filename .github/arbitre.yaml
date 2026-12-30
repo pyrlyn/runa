@@ -1,0 +1,4 @@
+# arbitre configuration: https://github.com/jdx/arbitre/blob/main/docs/config.md
+# The default profile applies. `baseline: auto` hides the findings recorded in
+# .github/arbitre-baseline.json; refresh it with `mise x -- arbitre --baseline-write`.
+baseline: auto

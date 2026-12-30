@@ -13,7 +13,7 @@ tags:
 | --- | --- |
 | JDK, runs Gradle and the Kotlin/Native compiler | [`mise.toml`](../mise.toml) |
 | CMake, builds the llama.cpp static libraries | [`mise.toml`](../mise.toml) |
-| jactionlint, hk, shellcheck, the workflow lint | [`mise.toml`](../mise.toml) |
+| arbitre, hk, shellcheck, the workflow lint | [`mise.toml`](../mise.toml) |
 | Gradle | [`gradle/wrapper/gradle-wrapper.properties`](../gradle/wrapper/gradle-wrapper.properties) |
 | Kotlin, Ktor, Clikt, Mordant, Okio, kotlinx.coroutines, kotlinx.serialization, ktlint | [`gradle/libs.versions.toml`](../gradle/libs.versions.toml) |
 
@@ -82,8 +82,8 @@ daemon the user runs.
 
 - ktlint runs as part of `./gradlew build` and `./gradlew check`. `./gradlew ktlintFormat` fixes
   formatting.
-- Workflow files are linted by jactionlint through hk (`hk.pkl`), as a pre-push hook and in
-  `hk check`. `mise x -- hk install --mise` installs the hook; `.github/jactionlint.yaml` holds
+- Workflow files are linted by arbitre through hk (`hk.pkl`), as a pre-push hook and in
+  `hk check`. `mise x -- hk install --mise` installs the hook; `.github/arbitre.yaml` holds
   the configuration and the baseline.
 
 ## CI
