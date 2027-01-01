@@ -16,6 +16,7 @@ daemon through llama.cpp, serves them over an OpenAI-compatible API and chats wi
 - [[Overview]]: what runa is, what works today and what is still open.
 - [[getting-started|Getting started]]: from nothing to a model that answers.
 - [[install|Installing runa]]: the install script, Homebrew, the archives, what Linux must have.
+- [[remaining-work|Remaining work]]: what is still open, by priority.
 
 ## Using runa
 
