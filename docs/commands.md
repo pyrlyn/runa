@@ -468,7 +468,24 @@ Options:
   -h, --help  Show this message and exit
 
 Commands:
+  ls      List what this build of runa computes with
   survey  Show the CPU, the memory, the GPUs and what the engine computes on
+```
+
+## `runa runtime ls`
+
+```text
+Usage: runa runtime ls [<options>]
+
+  List what this build of runa computes with
+
+  One row for every backend the engine was built with. It says nothing about
+  the machine: whether a GPU is there, and whether the engine can use it, is in
+  `runa runtime survey`.
+
+Options:
+  --json      Print JSON
+  -h, --help  Show this message and exit
 ```
 
 ## `runa runtime survey`

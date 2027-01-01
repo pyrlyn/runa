@@ -9,10 +9,12 @@ import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.mordant.widgets.Text
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import runa.cli.CommandGroup
 import runa.cli.Globals
 import runa.cli.daemon.requireRunaBackend
 import runa.cli.output.formatBytes
+import runa.cli.output.listing
 import runa.core.api.EngineDescription
 import runa.engine.EngineInfo
 import runa.platform.Cpu
@@ -35,7 +37,7 @@ internal data class SurveyView(
         cpu = CpuView(hardware.cpu),
         memoryBytes = hardware.memoryBytes,
         gpus = hardware.gpus.map(::GpuView),
-        engine = EngineDescription(engine.name, engine.version, engine.accelerators, engine.gpuOffload),
+        engine = engine.description(),
     )
 
     fun describe(): String =
@@ -91,12 +93,14 @@ internal data class GpuView(
             .joinToString(", ") + " ($source)"
 }
 
+private fun EngineInfo.description() = EngineDescription(name, version, accelerators, gpuOffload)
+
 /** `llama.cpp b6100 (cpu, metal)`. */
 internal fun EngineDescription.describe(): String = "$name $version (${accelerators.joinToString(", ")})"
 
 internal class RuntimeCommand : CliktCommand(name = "runtime") {
     init {
-        subcommands(Survey())
+        subcommands(Ls(), Survey())
     }
 
     override val helpTags: Map<String, String> = CommandGroup.RUNTIME.helpTags
@@ -105,6 +109,31 @@ internal class RuntimeCommand : CliktCommand(name = "runtime") {
     override fun help(context: Context): String = "Show what this machine and this build run models with"
 
     override fun run() = Unit
+
+    private class Ls : CliktCommand(name = "ls") {
+        private val globals by requireObject<Globals>()
+        private val json by option("--json", help = JSON_HELP).flag()
+
+        override fun help(context: Context): String =
+            """
+            List what this build of runa computes with
+
+            One row for every backend the engine was built with. It says nothing about the machine: whether
+            a GPU is there, and whether the engine can use it, is in `runa runtime survey`.
+            """.trimIndent()
+
+        override fun run() {
+            requireRunaBackend(globals)
+            // A list, though a build has one engine today: another one would be another entry.
+            val engines = listOf(globals.engine.info.description())
+            globals.renderer(json).render(engines, ListSerializer(EngineDescription.serializer())) { entries ->
+                listing(
+                    listOf("BACKEND", "ENGINE", "VERSION"),
+                    entries.flatMap { engine -> engine.accelerators.map { listOf(it, engine.name, engine.version) } },
+                )
+            }
+        }
+    }
 
     private class Survey : CliktCommand(name = "survey") {
         private val globals by requireObject<Globals>()

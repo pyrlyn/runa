@@ -176,6 +176,7 @@ class CliFuzzTest {
                 "daemon up",
                 "daemon down",
                 "daemon status --json",
+                "runtime ls --json",
                 "runtime survey --json",
                 "import $MODEL_FILE --dry-run",
                 "--yes import $MODEL_FILE --copy --user-repo acme/new",

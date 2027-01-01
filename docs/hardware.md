@@ -10,6 +10,23 @@ tags:
 `runa runtime survey` shows what a machine has to run models with. `runa load --auto` lets the
 daemon choose the GPU offload and the context length of a model by the same survey.
 
+## `runa runtime ls`
+
+`runa runtime ls` lists the backends the engine in this binary was built with, one row for each.
+It says nothing about the machine: a backend for a GPU is listed whether or not the GPU is there.
+
+```console
+$ runa runtime ls
+BACKEND  ENGINE     VERSION
+cpu      llama.cpp  1.0.0
+mtl      llama.cpp  1.0.0
+blas     llama.cpp  1.0.0
+```
+
+`--json` prints an array with one object for each engine, with the same fields as `engine` in the
+survey below. `gpu_offload` there is the engine's own answer on this machine, not a property of the
+build.
+
 ## `runa runtime survey`
 
 ```console
