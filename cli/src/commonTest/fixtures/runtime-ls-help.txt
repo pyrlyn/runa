@@ -1,0 +1,11 @@
+Usage: runa runtime ls [<options>]
+
+  List what this build of runa computes with
+
+  One row for every backend the engine was built with. It says nothing about
+  the machine: whether a GPU is there, and whether the engine can use it, is in
+  `runa runtime survey`.
+
+Options:
+  --json      Print JSON
+  -h, --help  Show this message and exit

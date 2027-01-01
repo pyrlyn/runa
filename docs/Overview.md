@@ -54,7 +54,7 @@ What is open, as the plan and the code state it:
 - **Windows.** `mingwX64` is behind the Gradle property `runa.mingw`, only compiles, and has no
   llama.cpp build; the daemon does not run there.
 - **Later items of phase 9:** speculative decoding (`--draft-model`), `--reasoning` controls,
-  CUDA and Vulkan builds, `runa runtime ls`.
+  CUDA and Vulkan builds.
 - **Known limits:** requests to one loaded instance are decoded one after another; reasoning is
   not separated from the answer; embeddings were tested against the fake engine only; `runa chat`
   has no recall of earlier input on the arrow keys.

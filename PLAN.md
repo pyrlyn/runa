@@ -160,7 +160,7 @@ From `src/createClient.ts` and `src/localAPIServer.ts`:
 | `lms chat [model] -p -s --stats --ttl` | `runa chat [model] [-p] [-s] [--stats] [--ttl]` | 6 | 1.0 |
 | `lms log stream --source --filter --json --stats` | `runa log stream [...]` | 7 | 1.0 |
 | `lms runtime survey` | `runa runtime survey [--json]` (CPU, RAM, GPU, Metal/CUDA) | 9 | 1.0 |
-| `lms runtime ls\|get\|update\|select\|remove` | `runa runtime ls` (compiled-in backends only) | 9 | later |
+| `lms runtime ls\|get\|update\|select\|remove` | `runa runtime ls` (compiled-in backends only) | 9 | done |
 | `lms load --auto`, speculative decoding | `runa load --auto`, `--draft-model` | 9 | later |
 | `lms chat --reasoning` | `runa chat --reasoning off\|on\|<budget>` | 6 | later |
 | `--host`, `--port` | documented global options, plus `--backend runa\|lmstudio` | 5, 8 | 1.0 |
@@ -736,8 +736,8 @@ What differs from the steps below:
   fifth of the memory, at least 2 GiB, stays free, and 10 % of a card's own memory.
 - Known limits: `nvidia-smi` runs without a timeout; several GPUs are planned as the largest one;
   the Windows survey has the memory and the processors only; a load in progress is not counted.
-- Not done, as the step says: `--draft-model`, `--reasoning`, CUDA and Vulkan release variants,
-  `runa runtime ls`.
+- Not done, as the step says: `--draft-model`, `--reasoning`, CUDA and Vulkan release variants.
+  `runa runtime ls` followed later: it lists the backends of this binary.
 
 Steps:
 1. `runa runtime survey [--json]`: CPU model and cores, RAM, GPU and VRAM (Metal

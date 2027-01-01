@@ -1,5 +1,6 @@
 package runa.cli
 
+import runa.engine.Engine
 import runa.engine.EngineInfo
 import runa.engine.testing.FakeEngine
 import runa.platform.Cpu
@@ -13,6 +14,55 @@ import kotlin.test.assertEquals
 
 class RuntimeCommandTest {
     private val cli = TestCli()
+
+    @Test
+    fun lsListsTheBackendsOfTheEngine() {
+        val built = engineOf("cpu", "mtl", "blas", gpuOffload = true)
+
+        assertEquals(
+            """
+            BACKEND  ENGINE     VERSION
+            cpu      llama.cpp  b6100
+            mtl      llama.cpp  b6100
+            blas     llama.cpp  b6100
+
+            """.trimIndent(),
+            cli
+                .run("runtime", "ls", engine = built)
+                .stdout
+                .lines()
+                .joinToString("\n") { it.trimEnd() },
+        )
+        assertEquals(
+            """[{"name":"llama.cpp","version":"b6100","accelerators":["cpu","mtl","blas"],"gpu_offload":true}]""" + "\n",
+            cli.run("runtime", "ls", "--json", engine = built).stdout,
+        )
+    }
+
+    /** What the build has does not depend on the machine: no GPU is asked for, and no daemon. */
+    @Test
+    fun lsSaysNothingAboutTheMachine() {
+        val run = cli.run("runtime", "ls", engine = engineOf("cpu", "cuda", gpuOffload = false))
+
+        assertEquals(0, run.exitCode)
+        assertEquals(
+            listOf("BACKEND", "cpu", "cuda"),
+            run.stdout
+                .trim()
+                .lines()
+                .map { it.substringBefore(' ') },
+        )
+        assertEquals("", run.stderr)
+    }
+
+    @Test
+    fun lsIsRefusedForLmStudio() {
+        val run = cli.run("--backend", "lmstudio", "runtime", "ls")
+
+        assertEquals(cli.run("--backend", "lmstudio", "runtime", "survey").exitCode, run.exitCode)
+        assertEquals("", run.stdout)
+        assertEquals(2, run.exitCode, run.stderr)
+    }
 
     @Test
     fun surveyShowsTheMachineAndTheEngine() {
@@ -84,6 +134,15 @@ class RuntimeCommandTest {
     fun runtimeAloneAndHelpExplainTheCommand() {
         assertEquals(cli.run("runtime", "--help").stdout, cli.run("runtime").stdout)
         assertGolden("runtime-help.txt", cli.run("runtime", "--help").stdout)
+        assertGolden("runtime-ls-help.txt", cli.run("runtime", "ls", "--help").stdout)
         assertGolden("runtime-survey-help.txt", cli.run("runtime", "survey", "--help").stdout)
     }
+
+    private fun engineOf(
+        vararg accelerators: String,
+        gpuOffload: Boolean,
+    ): Engine =
+        object : Engine by FakeEngine() {
+            override val info = EngineInfo("llama.cpp", "b6100", accelerators.toList(), gpuOffload)
+        }
 }

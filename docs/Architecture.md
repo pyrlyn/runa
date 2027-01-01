@@ -45,7 +45,7 @@ flowchart LR
     oneshot --> llama
 ```
 
-- **Local commands** need no daemon: `ls`, `import`, `get`, `run`, `runtime survey`, `config`,
+- **Local commands** need no daemon: `ls`, `import`, `get`, `run`, `runtime`, `config`,
   `version`, `completion`. `runa run` loads the model in the command's own process and unloads
   it when the answer is written.
 - **Daemon commands** (`load`, `ps`, `chat`, `server start`, `log stream`, `daemon up`) find the
